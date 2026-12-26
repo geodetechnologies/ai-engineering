@@ -22,7 +22,7 @@ from sqlalchemy.pool import NullPool
 
 from app.dependencies import get_embedder
 from app.foundation.persistence.database import build_async_engine, get_async_session
-from app.foundation.persistence.models import Base
+from app.foundation.persistence.models import Base, ChunkRow, DocumentRow
 from app.generation.rag.schemas import Chunk, EmbeddedChunk
 from app.main import app
 
@@ -89,7 +89,8 @@ def test_db_engine():
     engine = create_engine(TEST_URL, poolclass=NullPool)
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-    Base.metadata.drop_all(engine)  # always mirror the current models
+    # Recreate only the vector-store tables so they mirror the current models.
+    Base.metadata.drop_all(engine, tables=[ChunkRow.__table__, DocumentRow.__table__])
     Base.metadata.create_all(engine)
     yield engine
     engine.dispose()
@@ -196,34 +197,38 @@ def test_ingest_duplicate_source_path_returns_409_and_changes_nothing(make_clien
 
 
 class RacingEmbedder(FakeEmbedder):
-    """Simulates a concurrent request that commits the same source_path mid-embedding."""
+    """While the first request is embedding, a second real HTTP request for the
+    same source_path runs to completion and wins the race."""
 
-    def __init__(self, engine, source_path: str) -> None:
+    def __init__(self, payload: dict) -> None:
         super().__init__()
-        self.engine, self.source_path, self.winner_id = engine, source_path, None
+        self.payload, self.inner_response = payload, None
 
     def embed_many(self, chunks):
-        with self.engine.begin() as conn:
-            self.winner_id = conn.execute(
-                text("INSERT INTO documents (source_path, document_type) "
-                     "VALUES (:p, 'historical_budget') RETURNING id"),
-                {"p": self.source_path},
-            ).scalar_one()
+        if self.inner_response is None:
+            self.inner_response = "running"  # the nested request embeds normally
+            self.inner_response = TestClient(app).post("/embeddings/ingest", json=self.payload)
         return super().embed_many(chunks)
 
 
-def test_ingest_race_on_same_source_path_returns_409_with_winner_id(make_client, db):
+def test_concurrent_ingest_same_source_path_one_200_one_409(make_client, db):
     payload = _ingest_payload()
-    embedder = RacingEmbedder(db, payload["source_path"])
+    embedder = RacingEmbedder(payload)
 
-    response = make_client(embedder).post("/embeddings/ingest", json=payload)
+    loser = make_client(embedder).post("/embeddings/ingest", json=payload)
+    winner = embedder.inner_response
 
-    assert response.status_code == 409
-    assert response.json() == {
+    assert winner.status_code == 200, winner.text
+    assert loser.status_code == 409
+    assert loser.json() == {
         "detail": "Document already ingested",
-        "document_id": embedder.winner_id,
+        "document_id": winner.json()["document_id"],
     }
-    assert _counts(db) == (1, 0)  # only the winner's row; the loser wrote nothing
+    # Exactly one document with one complete set of chunks (the winner's).
+    assert _counts(db) == (1, len(BUDGET["components"]))
+    with db.connect() as conn:
+        owners = conn.execute(text("SELECT DISTINCT document_id FROM chunks")).scalars().all()
+    assert owners == [winner.json()["document_id"]]
 
 
 def test_ingest_embedder_failure_leaves_no_orphan_document(make_client, db):
