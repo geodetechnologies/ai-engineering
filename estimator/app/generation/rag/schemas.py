@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # Closed universe of client sectors present in the sample dataset. Kept as a
 # Literal so a typo or an unexpected sector fails validation loudly instead of
@@ -76,22 +76,66 @@ class EmbeddedChunk(Chunk):
 
 
 class IngestRequest(BaseModel):
-    """Payload for ``POST /embeddings/ingest``."""
+    """Payload for ``POST /embeddings/ingest`` (Session 8: one document per call)."""
 
-    budgets: list[Budget] = Field(min_length=1, description="Budgets to chunk and embed.")
+    source_path: str = Field(
+        min_length=1,
+        description="Identity of the source document; a second ingest of the same path is a 409.",
+        examples=["data/budgets/BUD-2024-001.json"],
+    )
+    document_type: str = Field(
+        min_length=1, max_length=50, description="Kind of document.",
+        examples=["historical_budget"],
+    )
+    content: Budget = Field(description="Full budget JSON, as consumed by the chunker.")
 
-
-class IngestStats(BaseModel):
-    """Aggregate counters returned with an ingest response."""
-
-    total_budgets: int = Field(ge=0)
-    total_chunks: int = Field(ge=0)
-    total_tokens: int = Field(ge=0)
-    estimated_cost_usd: float = Field(ge=0.0)
+    @field_validator("source_path", "document_type")
+    @classmethod
+    def _strip_nonblank(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be blank")
+        return value
 
 
 class IngestResponse(BaseModel):
-    """Response for ``POST /embeddings/ingest``."""
+    """Response for ``POST /embeddings/ingest``: ids and metrics, never vectors."""
 
-    chunks: list[EmbeddedChunk]
-    stats: IngestStats
+    document_id: int
+    chunks_created: int = Field(ge=0)
+    embedding_dimension: int = Field(ge=1)
+    ingestion_time_ms: int = Field(ge=0)
+
+
+class SearchRequest(BaseModel):
+    """Payload for ``POST /search``."""
+
+    query: str = Field(min_length=1, max_length=2000, description="Natural-language query.")
+    k: int = Field(default=5, ge=1, le=50, description="Number of nearest chunks to return.")
+
+    @field_validator("query")
+    @classmethod
+    def _nonblank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("must not be blank")
+        return value
+
+
+class SearchResult(BaseModel):
+    """One retrieved chunk; lower ``distance`` = more similar (cosine distance)."""
+
+    chunk_id: int
+    document_id: int
+    chunk_type: str
+    content: str
+    distance: float
+    metadata: dict
+
+
+class SearchResponse(BaseModel):
+    """Response for ``POST /search``."""
+
+    query: str
+    k: int
+    search_time_ms: int = Field(ge=0)
+    results: list[SearchResult]
