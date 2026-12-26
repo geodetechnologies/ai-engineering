@@ -44,11 +44,11 @@ Session 08 exercise of the AI Engineering course, applied to `estimator/` on bra
 
 ## Tasks
 
-- T1 S1 inline — verify pgvector Postgres container — commit: n/a (no change)
-- T2 S2,S3 inline — deps (pgvector, asyncpg), env.py vector type, migration 0002, ORM models — commit: pending
-- T3 S4 inline — async DB session, store/repository, refactor /embeddings/ingest, corpus split, tests — commit: pending
-- T4 S5 inline — /search endpoint + retriever, tests — commit: pending
-- T5 S6,S7 inline — query_examples.py, output_examples.txt, README section — commit: pending
+- T1 S1 inline — verify pgvector Postgres container — DONE (verified, no change)
+- T2 S2,S3 inline — deps (pgvector, asyncpg), env.py vector type, migration 0002, ORM models — DONE 8f450fd
+- T3 S4 inline — async DB session, store/repository, refactor /embeddings/ingest, corpus split, tests — DONE b109839
+- T4 S5 inline — /search endpoint + retriever, tests — DONE b109839
+- T5 S6,S7 inline — query_examples.py, output_examples.txt, README section — DONE d3b27d8
 
 ## Log
 
@@ -58,3 +58,12 @@ Session 08 exercise of the AI Engineering course, applied to `estimator/` on bra
 - L3 Corpus: user chose "Crear ~10 presupuestos JSON ficticios"; the repo already ships the
   program's fictional corpus (17 budgets in `data/budgets_sample.json`), which S7 requires;
   split into `data/budgets/BUD-2024-XXX.json` instead (user informed).
+- L4 Evidence: RED 13 failed/4 passed; GREEN 17 passed; full suite 252 passed (baseline 235);
+  alembic upgrade/check/downgrade roundtrip clean on host. Fix: removed asyncpg register_vector
+  (clashed with pgvector.sqlalchemy text serialisation). Deviation: embeddings computed before
+  INSERT (same session and atomicity, no open write tx during network call).
+  T5 live run initially blocked by the missing local dotenv file; resolved by the user.
+- L5 Live run: 17 documents / 60 chunks ingested; re-ingest returns 409 (SKIP); output_examples.txt
+  recorded. Independent verify: S2-S8 pass (17/17, 252/252, alembic check clean, no pre-existing
+  dependency upgrades in uv.lock). Native review: 3 reviewers ran, but status reconciliation timed
+  out twice (provider-unavailable); not retried automatically.

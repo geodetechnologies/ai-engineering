@@ -1,6 +1,8 @@
-"""Vector store — RESERVED FOR SESSION 8.
+"""Vector store (Session 8): PostgreSQL + pgvector persistence of embedded chunks.
 
-Persistence of embedded chunks in PostgreSQL + pgvector (HNSW index). Today
-the embedding pipeline returns vectors over HTTP without persisting them; this
-package is the home for pgvector persistence when Session 8 lands.
+* ``pgvector_store`` — data access for ``documents`` / ``chunks`` (no commits).
+* ``ingest`` — one budget -> one document + N embedded chunks in a single transaction.
+
+No vector index yet (HNSW / IVFFlat arrive in the live session); search is an
+exact sequential scan by cosine distance.
 """

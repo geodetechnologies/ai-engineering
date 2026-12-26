@@ -378,7 +378,7 @@ para alinear la consulta con el índice HNSW `vector_cosine_ops` que se añadir�
 consulta y la operator class del índice no coinciden, Postgres ignora el índice en silencio y hace un
 sequential scan.
 
-**(d) Sin índice vectorial todavía.** Es deliberado. Con decenas de documentos y unos 58 chunks, el
+**(d) Sin índice vectorial todavía.** Es deliberado. Con decenas de documentos y 60 chunks, el
 sequential scan exacto (KNN) responde en milisegundos, y es la línea base contra la que el directo mide
 el impacto de HNSW (que además convierte la búsqueda en aproximada, ANN). Solo existen índices
 no vectoriales: btree en `source_path`, `document_id` y `chunk_type`, y GIN en `metadata`.
