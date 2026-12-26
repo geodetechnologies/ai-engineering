@@ -244,6 +244,10 @@ Piezas:
 
 ### Endpoint nuevo
 
+> **Sustituido en la Sesión 08**: `/embeddings/ingest` ahora persiste un documento por llamada
+> y ya no devuelve vectores (ver [Sesión 08](#sesión-08--pgvector-y-búsqueda-semántica)). El
+> contrato y los comandos de abajo describen la versión histórica de la Sesión 7.
+
 ```
 POST /embeddings/ingest
   Input  (IngestRequest):  {"budgets": [ <Budget>, ... ]}
@@ -321,6 +325,67 @@ Las estrategias `semantic`, `propositional` y `contextual_retrieval` llaman a AP
 - **Late chunking** se trata como concepto en el directo (no hay código ejecutable: requiere modelos con token-level embeddings que no son el del proyecto).
 - **Fuera de scope** → **Sesión 08**: persistencia vectorial (pgvector), búsqueda semántica / retrieval real y métricas formales de retrieval (recall@k, NDCG).
 - El guion del directo está en `guides/session-7-live-guide.md` (git-ignored, material de instructor).
+
+## Sesión 08 — pgvector y búsqueda semántica
+
+Los embeddings dejan de vivir solo en la respuesta HTTP: se persisten en Postgres + pgvector
+(`estimator-postgres`, migración `alembic/versions/0002_session8_vector_store.py`) y se consultan
+por similitud. Código: `app/generation/rag/store/` (persistencia e ingesta), `app/generation/rag/retriever.py`
+y `app/api/search.py`.
+
+```
+POST /embeddings/ingest   {"source_path", "document_type", "content": <Budget>}
+  200 {"document_id", "chunks_created", "embedding_dimension", "ingestion_time_ms"}
+  409 {"detail": "Document already ingested", "document_id"} · 422 validación · 500 embeddings
+POST /search              {"query", "k": 1-50 (por defecto 5)}
+  200 {"query", "k", "search_time_ms", "results": [{"chunk_id", "document_id", "chunk_type",
+       "content", "distance", "metadata"}]} · 422 validación · 500 embeddings
+```
+
+La ingesta trocea, embebe en un único batch y guarda documento + chunks en **una sola transacción**:
+si el proveedor de embeddings falla, no queda ningún documento huérfano. Los embeddings se calculan
+antes del primer INSERT para no mantener una transacción de escritura abierta durante la llamada de red.
+
+```bash
+docker compose up -d                                          # aplica migraciones al arrancar
+docker compose run --rm estimator python scripts/ingest_budgets.py   # 17 presupuestos de data/budgets/ (idempotente)
+docker compose run --rm estimator python scripts/query_examples.py   # 5 consultas → output_examples.txt
+uv run pytest tests/test_vector_store.py                      # integración: BD aislada estimator_test, embedder falso
+```
+
+`data/budgets/BUD-2024-XXX.json` es `data/budgets_sample.json` partido en un archivo por presupuesto:
+cada presupuesto es un documento con su propio `source_path`. El servicio se llama `estimator` (no
+`ai_service`) y los scripts viven en `scripts/` porque la imagen solo copia `app/`. Ingesta y
+consultas llaman a OpenAI (coste mínimo, requieren `OPENAI_API_KEY`); los tests no.
+
+### Decisiones de esquema
+
+**(a) Dos tablas, no una.** Un presupuesto produce N chunks. Una sola tabla duplicaría la metadata del
+documento en cada fila y perdería integridad referencial. Con `documents` 1—N `chunks` y
+`ON DELETE CASCADE`, borrar un presupuesto borra sus chunks sin lógica aplicativa, y el `source_path`
+identifica el documento una sola vez (de ahí el 409).
+
+**(b) `metadata` JSONB además de columnas.** Lo estable y siempre presente (tipo de documento, tipo de
+chunk, fechas, FK) va en columnas tipadas. Lo variable o que el chunker puede enriquecer (sector,
+tecnología, complejidad, horas, ids de componente) va en JSONB: añadir una clave no exige migración, y el
+índice GIN permite filtrar por claves arbitrarias cuando se necesite. Nota: en el ORM el atributo es
+`metadata_`, porque `metadata` está reservado por SQLAlchemy (`Base.metadata`).
+
+**(c) `cosine_distance` (`<=>`) y no L2 ni producto interno.** Los embeddings de OpenAI están
+normalizados (norma 1), así que las tres métricas producen el mismo ranking. Elegimos coseno porque es
+la convención en RAG, su rango es interpretable (0 = misma dirección, 1 = ortogonal) y, sobre todo,
+para alinear la consulta con el índice HNSW `vector_cosine_ops` que se añadirá: si el operador de la
+consulta y la operator class del índice no coinciden, Postgres ignora el índice en silencio y hace un
+sequential scan.
+
+**(d) Sin índice vectorial todavía.** Es deliberado. Con decenas de documentos y unos 58 chunks, el
+sequential scan exacto (KNN) responde en milisegundos, y es la línea base contra la que el directo mide
+el impacto de HNSW (que además convierte la búsqueda en aproximada, ANN). Solo existen índices
+no vectoriales: btree en `source_path`, `document_id` y `chunk_type`, y GIN en `metadata`.
+
+**Limitación conocida.** `ix_documents_source_path` no es `UNIQUE` (el enunciado lo define así): dos
+ingestas *simultáneas* del mismo `source_path` podrían pasar ambas la comprobación previa. Convertirlo
+en `UNIQUE` (y traducir la violación a 409) lo cerraría a nivel de base de datos.
 
 ---
 

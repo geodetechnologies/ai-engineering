@@ -1,0 +1,67 @@
+{
+  "budget_id": "BUD-2024-014",
+  "client_metadata": {
+    "name": "LogiMove",
+    "sector": "industrial",
+    "country": "PL"
+  },
+  "project_summary": "Warehouse management system with automated guided vehicle coordination",
+  "main_technology": "go",
+  "year": 2023,
+  "total_estimated_hours": 620,
+  "components": [
+    {
+      "component_id": "WMS-001",
+      "name": "Warehouse management core",
+      "description": "Inventory, putaway and picking management with wave planning and barcode/RFID scanning support.",
+      "tech_stack": [
+        "go",
+        "postgresql"
+      ],
+      "estimated_hours": 220,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "AGV-002",
+      "name": "AGV coordination service",
+      "description": "Coordination service that assigns tasks to automated guided vehicles, manages traffic on shared aisles and recovers from stalls.",
+      "tech_stack": [
+        "go",
+        "grpc"
+      ],
+      "estimated_hours": 240,
+      "complexity": "high",
+      "dependencies": [
+        "WMS-001"
+      ]
+    },
+    {
+      "component_id": "YARD-003",
+      "name": "Yard and dock scheduling",
+      "description": "Dock-door appointment scheduling and yard movement tracking to reduce trailer dwell time.",
+      "tech_stack": [
+        "go",
+        "postgresql"
+      ],
+      "estimated_hours": 110,
+      "complexity": "medium",
+      "dependencies": [
+        "WMS-001"
+      ]
+    },
+    {
+      "component_id": "KPI-004",
+      "name": "Operations KPI reporting",
+      "description": "Throughput, accuracy and utilization reporting with shift-level rollups.",
+      "tech_stack": [
+        "go"
+      ],
+      "estimated_hours": 50,
+      "complexity": "low",
+      "dependencies": [
+        "WMS-001"
+      ]
+    }
+  ]
+}

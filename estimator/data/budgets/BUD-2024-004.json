@@ -1,0 +1,52 @@
+{
+  "budget_id": "BUD-2024-004",
+  "client_metadata": {
+    "name": "WealthGrow",
+    "sector": "finance",
+    "country": "US"
+  },
+  "project_summary": "Robo-advisor portfolio rebalancing platform",
+  "main_technology": "python_fastapi",
+  "year": 2024,
+  "total_estimated_hours": 340,
+  "components": [
+    {
+      "component_id": "PORT-001",
+      "name": "Portfolio optimization service",
+      "description": "Mean-variance optimization and drift-based rebalancing engine that proposes trades to bring client portfolios back to target allocations.",
+      "tech_stack": [
+        "python_fastapi",
+        "postgresql"
+      ],
+      "estimated_hours": 160,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "MKT-002",
+      "name": "Market data ingestion",
+      "description": "Scheduled ingestion of end-of-day prices and corporate actions from a market data vendor with caching and gap detection.",
+      "tech_stack": [
+        "python_fastapi",
+        "redis"
+      ],
+      "estimated_hours": 100,
+      "complexity": "medium",
+      "dependencies": []
+    },
+    {
+      "component_id": "ONB-003",
+      "name": "Client onboarding and risk profiling",
+      "description": "Questionnaire-driven risk profiling that maps a client to a model portfolio and persists the suitability record.",
+      "tech_stack": [
+        "python_fastapi",
+        "postgresql"
+      ],
+      "estimated_hours": 80,
+      "complexity": "low",
+      "dependencies": [
+        "PORT-001"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "budget_id": "BUD-2024-003",
+  "client_metadata": {
+    "name": "PayBridge",
+    "sector": "finance",
+    "country": "GB"
+  },
+  "project_summary": "Real-time payments gateway with fraud detection and reconciliation",
+  "main_technology": "java_spring",
+  "year": 2023,
+  "total_estimated_hours": 600,
+  "components": [
+    {
+      "component_id": "GATE-001",
+      "name": "Payment gateway core",
+      "description": "High-throughput payment authorization and capture service with idempotency keys, retry semantics and pluggable acquirer adapters.",
+      "tech_stack": [
+        "java_spring",
+        "kafka",
+        "postgresql"
+      ],
+      "estimated_hours": 220,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "FRAUD-002",
+      "name": "Real-time fraud detection",
+      "description": "Streaming fraud scoring on the authorization path using velocity rules and a gradient-boosted model served with sub-50ms latency.",
+      "tech_stack": [
+        "java_spring",
+        "kafka",
+        "redis"
+      ],
+      "estimated_hours": 200,
+      "complexity": "high",
+      "dependencies": [
+        "GATE-001"
+      ]
+    },
+    {
+      "component_id": "RECON-003",
+      "name": "Settlement reconciliation",
+      "description": "Daily settlement file ingestion and three-way reconciliation between gateway, acquirer and ledger with exception queues.",
+      "tech_stack": [
+        "java_spring",
+        "postgresql"
+      ],
+      "estimated_hours": 120,
+      "complexity": "medium",
+      "dependencies": [
+        "GATE-001"
+      ]
+    },
+    {
+      "component_id": "DASH-004",
+      "name": "Merchant dashboard",
+      "description": "Merchant-facing dashboard for transaction search, refunds and payout tracking.",
+      "tech_stack": [
+        "react",
+        "java_spring"
+      ],
+      "estimated_hours": 60,
+      "complexity": "low",
+      "dependencies": [
+        "GATE-001"
+      ]
+    }
+  ]
+}

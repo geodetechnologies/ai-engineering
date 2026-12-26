@@ -1,0 +1,52 @@
+{
+  "budget_id": "BUD-2024-011",
+  "client_metadata": {
+    "name": "PharmaChain",
+    "sector": "healthcare",
+    "country": "CH"
+  },
+  "project_summary": "Pharmacy inventory and prescription fulfillment system",
+  "main_technology": "java_spring",
+  "year": 2023,
+  "total_estimated_hours": 400,
+  "components": [
+    {
+      "component_id": "RX-001",
+      "name": "Prescription intake and validation",
+      "description": "Electronic prescription intake with drug-interaction checks, dosage validation and pharmacist review queue.",
+      "tech_stack": [
+        "java_spring",
+        "postgresql"
+      ],
+      "estimated_hours": 170,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "STOCK-002",
+      "name": "Inventory and reorder",
+      "description": "Lot-and-expiry-aware inventory with automatic reorder points and supplier purchase orders.",
+      "tech_stack": [
+        "java_spring",
+        "postgresql"
+      ],
+      "estimated_hours": 140,
+      "complexity": "medium",
+      "dependencies": []
+    },
+    {
+      "component_id": "DISP-003",
+      "name": "Dispensing and labeling",
+      "description": "Dispensing workflow that prints compliant labels and records controlled-substance movements.",
+      "tech_stack": [
+        "java_spring"
+      ],
+      "estimated_hours": 90,
+      "complexity": "low",
+      "dependencies": [
+        "RX-001",
+        "STOCK-002"
+      ]
+    }
+  ]
+}
