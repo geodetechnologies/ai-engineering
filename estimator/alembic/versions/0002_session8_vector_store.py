@@ -39,7 +39,8 @@ def upgrade() -> None:
         ),
         sa.Column("metadata", postgresql.JSONB, server_default="{}", nullable=False),
     )
-    op.create_index("ix_documents_source_path", "documents", ["source_path"])
+    # UNIQUE: the only race-safe duplicate guard (check-then-insert is not).
+    op.create_index("ix_documents_source_path", "documents", ["source_path"], unique=True)
 
     op.create_table(
         "chunks",

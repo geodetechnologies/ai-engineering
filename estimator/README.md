@@ -383,9 +383,12 @@ sequential scan exacto (KNN) responde en milisegundos, y es la línea base contr
 el impacto de HNSW (que además convierte la búsqueda en aproximada, ANN). Solo existen índices
 no vectoriales: btree en `source_path`, `document_id` y `chunk_type`, y GIN en `metadata`.
 
-**Limitación conocida.** `ix_documents_source_path` no es `UNIQUE` (el enunciado lo define así): dos
-ingestas *simultáneas* del mismo `source_path` podrían pasar ambas la comprobación previa. Convertirlo
-en `UNIQUE` (y traducir la violación a 409) lo cerraría a nivel de base de datos.
+**Duplicados y concurrencia.** El enunciado define `ix_documents_source_path` como índice normal, pero
+la revisión de código demostró que comprobar-y-luego-insertar no basta: dos ingestas simultáneas del
+mismo `source_path` pasaban ambas la comprobación (entre medias hay una llamada de red a OpenAI). Por
+eso la migración lo crea como `UNIQUE`; la petición que pierde la carrera recibe un `IntegrityError`,
+hace rollback y responde 409 con el `document_id` ganador. La comprobación previa se mantiene solo para
+no pagar embeddings de un duplicado evidente.
 
 ---
 

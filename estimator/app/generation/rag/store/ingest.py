@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import structlog
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -51,12 +52,12 @@ async def ingest_budget(
 ) -> IngestOutcome:
     """Chunk, embed (one batch) and persist a budget in a single transaction.
 
-    Order matters: the paid, slow embedding call happens BEFORE any INSERT, so
-    no write transaction stays open while waiting on the network, and a provider
-    failure leaves the database untouched. The session is committed only after
-    the document and all its chunks are staged.
+    The early lookup only avoids paying to embed an obvious duplicate; its read
+    transaction ends before the network call. Race-safety comes from the UNIQUE
+    index on ``source_path``: a losing INSERT rolls back and reports the winner.
     """
     existing = await find_document_id(session, source_path)
+    await session.rollback()  # end the read transaction, release the connection
     if existing is not None:
         raise DocumentAlreadyIngested(existing)
 
@@ -74,14 +75,24 @@ async def ingest_budget(
         )
         raise EmbeddingFailed from exc
 
-    document_id = await add_document_with_chunks(
-        session,
-        source_path=source_path,
-        document_type=document_type,
-        metadata=_document_metadata(budget),
-        chunks=embedded,
-    )
-    await session.commit()
+    try:
+        document_id = await add_document_with_chunks(
+            session,
+            source_path=source_path,
+            document_type=document_type,
+            metadata=_document_metadata(budget),
+            chunks=embedded,
+        )
+        await session.commit()
+    except IntegrityError:
+        # Lost the race: another request committed this source_path meanwhile.
+        await session.rollback()
+        winner = await find_document_id(session, source_path)
+        await session.rollback()
+        if winner is None:  # not a duplicate after all: surface the real error
+            raise
+        log.info("vector_ingest_race_lost", document_id=winner)
+        raise DocumentAlreadyIngested(winner) from None
     return IngestOutcome(
         document_id=document_id,
         chunks_created=len(embedded),

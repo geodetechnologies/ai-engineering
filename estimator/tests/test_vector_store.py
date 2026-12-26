@@ -89,6 +89,7 @@ def test_db_engine():
     engine = create_engine(TEST_URL, poolclass=NullPool)
     with engine.begin() as conn:
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+    Base.metadata.drop_all(engine)  # always mirror the current models
     Base.metadata.create_all(engine)
     yield engine
     engine.dispose()
@@ -192,6 +193,37 @@ def test_ingest_duplicate_source_path_returns_409_and_changes_nothing(make_clien
     }
     assert _counts(db) == before
     assert len(embedder.many_calls) == 1  # no paid embedding for a duplicate
+
+
+class RacingEmbedder(FakeEmbedder):
+    """Simulates a concurrent request that commits the same source_path mid-embedding."""
+
+    def __init__(self, engine, source_path: str) -> None:
+        super().__init__()
+        self.engine, self.source_path, self.winner_id = engine, source_path, None
+
+    def embed_many(self, chunks):
+        with self.engine.begin() as conn:
+            self.winner_id = conn.execute(
+                text("INSERT INTO documents (source_path, document_type) "
+                     "VALUES (:p, 'historical_budget') RETURNING id"),
+                {"p": self.source_path},
+            ).scalar_one()
+        return super().embed_many(chunks)
+
+
+def test_ingest_race_on_same_source_path_returns_409_with_winner_id(make_client, db):
+    payload = _ingest_payload()
+    embedder = RacingEmbedder(db, payload["source_path"])
+
+    response = make_client(embedder).post("/embeddings/ingest", json=payload)
+
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "Document already ingested",
+        "document_id": embedder.winner_id,
+    }
+    assert _counts(db) == (1, 0)  # only the winner's row; the loser wrote nothing
 
 
 def test_ingest_embedder_failure_leaves_no_orphan_document(make_client, db):
