@@ -1,0 +1,36 @@
+services:
+  postgres:
+    # pgvector/pgvector ships the extension compiled; the migration activates it.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: estimator
+      POSTGRES_PASSWORD: estimator
+      POSTGRES_DB: estimator
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "estimator", "-d", "estimator"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ai_service:
+    build: .
+    ports:
+      - "8010:8000"
+    # Optional: the service starts without it (embedding routes then answer 500).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+asyncpg://estimator:estimator@postgres:5432/estimator
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Apply pending migrations, then serve.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  postgres_data:
