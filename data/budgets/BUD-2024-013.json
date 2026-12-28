@@ -1,0 +1,54 @@
+{
+  "budget_id": "BUD-2024-013",
+  "client_metadata": {
+    "name": "SteelWorks",
+    "sector": "industrial",
+    "country": "ES"
+  },
+  "project_summary": "Factory IoT telemetry and predictive maintenance system",
+  "main_technology": "python_fastapi",
+  "year": 2024,
+  "total_estimated_hours": 500,
+  "components": [
+    {
+      "component_id": "TELE-001",
+      "name": "Sensor telemetry ingestion",
+      "description": "MQTT-based ingestion of machine sensor telemetry into a time-series store, with edge buffering and out-of-order handling.",
+      "tech_stack": [
+        "python_fastapi",
+        "mqtt",
+        "timescaledb"
+      ],
+      "estimated_hours": 170,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "PRED-002",
+      "name": "Predictive maintenance models",
+      "description": "Anomaly detection and remaining-useful-life models that flag machines at risk of failure and schedule maintenance windows.",
+      "tech_stack": [
+        "python_fastapi",
+        "scikit_learn"
+      ],
+      "estimated_hours": 200,
+      "complexity": "high",
+      "dependencies": [
+        "TELE-001"
+      ]
+    },
+    {
+      "component_id": "SCADA-003",
+      "name": "SCADA dashboard integration",
+      "description": "Read-only integration with the plant SCADA system to overlay predictive alerts on existing operator dashboards.",
+      "tech_stack": [
+        "python_fastapi"
+      ],
+      "estimated_hours": 130,
+      "complexity": "medium",
+      "dependencies": [
+        "PRED-002"
+      ]
+    }
+  ]
+}

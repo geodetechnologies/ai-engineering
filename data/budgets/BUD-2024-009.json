@@ -1,0 +1,68 @@
+{
+  "budget_id": "BUD-2024-009",
+  "client_metadata": {
+    "name": "MediTrack",
+    "sector": "healthcare",
+    "country": "ES"
+  },
+  "project_summary": "Patient appointment and telemedicine platform with HL7/FHIR integration",
+  "main_technology": "python_django",
+  "year": 2024,
+  "total_estimated_hours": 560,
+  "components": [
+    {
+      "component_id": "FHIR-001",
+      "name": "FHIR integration layer",
+      "description": "HL7 FHIR R4 integration that maps internal patient and encounter records to the hospital EHR, with terminology mapping and audit logging.",
+      "tech_stack": [
+        "python_django",
+        "postgresql"
+      ],
+      "estimated_hours": 190,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "APPT-002",
+      "name": "Appointment scheduling",
+      "description": "Scheduling engine with clinician availability, resource booking, reminders and a waitlist for cancellations.",
+      "tech_stack": [
+        "python_django",
+        "celery"
+      ],
+      "estimated_hours": 150,
+      "complexity": "medium",
+      "dependencies": [
+        "FHIR-001"
+      ]
+    },
+    {
+      "component_id": "VIDEO-003",
+      "name": "Telemedicine video sessions",
+      "description": "WebRTC-based video consultation with waiting room, in-call notes and secure recording consent handling.",
+      "tech_stack": [
+        "python_django",
+        "webrtc"
+      ],
+      "estimated_hours": 160,
+      "complexity": "high",
+      "dependencies": [
+        "APPT-002"
+      ]
+    },
+    {
+      "component_id": "CONSENT-004",
+      "name": "Consent and audit module",
+      "description": "GDPR-aligned consent capture and immutable access audit trail for protected health information.",
+      "tech_stack": [
+        "python_django",
+        "postgresql"
+      ],
+      "estimated_hours": 60,
+      "complexity": "low",
+      "dependencies": [
+        "FHIR-001"
+      ]
+    }
+  ]
+}

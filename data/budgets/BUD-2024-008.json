@@ -1,0 +1,53 @@
+{
+  "budget_id": "BUD-2024-008",
+  "client_metadata": {
+    "name": "StyleLoop",
+    "sector": "ecommerce",
+    "country": "IT"
+  },
+  "project_summary": "Fashion returns management and resale portal",
+  "main_technology": "dotnet",
+  "year": 2023,
+  "total_estimated_hours": 300,
+  "components": [
+    {
+      "component_id": "RET-001",
+      "name": "Returns portal",
+      "description": "Self-service returns portal with label generation, reason capture and automatic restock or resale routing.",
+      "tech_stack": [
+        "dotnet",
+        "sqlserver"
+      ],
+      "estimated_hours": 140,
+      "complexity": "medium",
+      "dependencies": []
+    },
+    {
+      "component_id": "GRADE-002",
+      "name": "Item grading workflow",
+      "description": "Warehouse grading workflow that classifies returned items and assigns resale price tiers.",
+      "tech_stack": [
+        "dotnet"
+      ],
+      "estimated_hours": 100,
+      "complexity": "low",
+      "dependencies": [
+        "RET-001"
+      ]
+    },
+    {
+      "component_id": "RESALE-003",
+      "name": "Resale listing sync",
+      "description": "Synchronization of graded resale items to the secondary storefront with availability and pricing updates.",
+      "tech_stack": [
+        "dotnet",
+        "sqlserver"
+      ],
+      "estimated_hours": 60,
+      "complexity": "low",
+      "dependencies": [
+        "GRADE-002"
+      ]
+    }
+  ]
+}

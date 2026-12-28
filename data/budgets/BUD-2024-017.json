@@ -1,0 +1,86 @@
+{
+  "budget_id": "BUD-2024-017",
+  "client_metadata": {
+    "name": "QuickShop MVP",
+    "sector": "ecommerce",
+    "country": "PT"
+  },
+  "project_summary": "Bare-bones e-commerce MVP scoped in one-line tickets",
+  "main_technology": "node",
+  "year": 2024,
+  "total_estimated_hours": 160,
+  "components": [
+    {
+      "component_id": "MVP-001",
+      "name": "Login page",
+      "description": "Email and password login.",
+      "tech_stack": [
+        "node"
+      ],
+      "estimated_hours": 16,
+      "complexity": "low",
+      "dependencies": []
+    },
+    {
+      "component_id": "MVP-002",
+      "name": "Product list",
+      "description": "List products.",
+      "tech_stack": [
+        "node"
+      ],
+      "estimated_hours": 20,
+      "complexity": "low",
+      "dependencies": []
+    },
+    {
+      "component_id": "MVP-003",
+      "name": "Cart",
+      "description": "Add to cart.",
+      "tech_stack": [
+        "node"
+      ],
+      "estimated_hours": 24,
+      "complexity": "low",
+      "dependencies": [
+        "MVP-002"
+      ]
+    },
+    {
+      "component_id": "MVP-004",
+      "name": "Checkout",
+      "description": "Pay with card.",
+      "tech_stack": [
+        "node"
+      ],
+      "estimated_hours": 40,
+      "complexity": "medium",
+      "dependencies": [
+        "MVP-003"
+      ]
+    },
+    {
+      "component_id": "MVP-005",
+      "name": "Order email",
+      "description": "Send receipt.",
+      "tech_stack": [
+        "node"
+      ],
+      "estimated_hours": 12,
+      "complexity": "low",
+      "dependencies": [
+        "MVP-004"
+      ]
+    },
+    {
+      "component_id": "MVP-006",
+      "name": "Admin page",
+      "description": "Edit products.",
+      "tech_stack": [
+        "node"
+      ],
+      "estimated_hours": 28,
+      "complexity": "low",
+      "dependencies": []
+    }
+  ]
+}

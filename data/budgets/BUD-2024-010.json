@@ -1,0 +1,55 @@
+{
+  "budget_id": "BUD-2024-010",
+  "client_metadata": {
+    "name": "CarePulse",
+    "sector": "healthcare",
+    "country": "US"
+  },
+  "project_summary": "Remote patient monitoring with wearable data ingestion and alerts",
+  "main_technology": "node",
+  "year": 2024,
+  "total_estimated_hours": 480,
+  "components": [
+    {
+      "component_id": "INGEST-001",
+      "name": "Wearable data ingestion",
+      "description": "High-volume ingestion pipeline for heart-rate, SpO2 and activity streams from wearables, with deduplication and schema validation.",
+      "tech_stack": [
+        "node",
+        "kafka",
+        "timescaledb"
+      ],
+      "estimated_hours": 180,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "ALERT-002",
+      "name": "Clinical alerting engine",
+      "description": "Threshold and trend-based alerting that escalates abnormal vitals to care teams with configurable rules per condition.",
+      "tech_stack": [
+        "node",
+        "redis"
+      ],
+      "estimated_hours": 150,
+      "complexity": "high",
+      "dependencies": [
+        "INGEST-001"
+      ]
+    },
+    {
+      "component_id": "CARE-003",
+      "name": "Care team dashboard",
+      "description": "Dashboard for clinicians to triage alerts, view patient trends and acknowledge interventions.",
+      "tech_stack": [
+        "react",
+        "node"
+      ],
+      "estimated_hours": 150,
+      "complexity": "medium",
+      "dependencies": [
+        "ALERT-002"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "budget_id": "BUD-2024-006",
+  "client_metadata": {
+    "name": "MarketMingle",
+    "sector": "ecommerce",
+    "country": "DE"
+  },
+  "project_summary": "Multi-vendor marketplace with vendor payouts and dispute handling",
+  "main_technology": "ruby_on_rails",
+  "year": 2023,
+  "total_estimated_hours": 540,
+  "components": [
+    {
+      "component_id": "VENDOR-001",
+      "name": "Vendor onboarding and KYC",
+      "description": "Vendor self-service onboarding with identity verification, payout account setup and a manual review queue.",
+      "tech_stack": [
+        "ruby_on_rails",
+        "postgresql"
+      ],
+      "estimated_hours": 130,
+      "complexity": "medium",
+      "dependencies": []
+    },
+    {
+      "component_id": "ORDER-002",
+      "name": "Split order management",
+      "description": "Order splitting across vendors, per-vendor fulfillment state machines and customer-facing consolidated order tracking.",
+      "tech_stack": [
+        "ruby_on_rails",
+        "sidekiq",
+        "postgresql"
+      ],
+      "estimated_hours": 170,
+      "complexity": "high",
+      "dependencies": [
+        "VENDOR-001"
+      ]
+    },
+    {
+      "component_id": "PAYOUT-003",
+      "name": "Vendor payouts engine",
+      "description": "Scheduled marketplace payouts with commission calculation, holdback for disputes and reconciliation against the payment processor.",
+      "tech_stack": [
+        "ruby_on_rails",
+        "postgresql"
+      ],
+      "estimated_hours": 140,
+      "complexity": "high",
+      "dependencies": [
+        "ORDER-002"
+      ]
+    },
+    {
+      "component_id": "DISP-004",
+      "name": "Dispute and refund handling",
+      "description": "Buyer-seller dispute workflow with evidence upload, SLA timers and partial refund support.",
+      "tech_stack": [
+        "ruby_on_rails"
+      ],
+      "estimated_hours": 100,
+      "complexity": "medium",
+      "dependencies": [
+        "ORDER-002"
+      ]
+    }
+  ]
+}

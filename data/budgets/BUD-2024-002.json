@@ -1,0 +1,68 @@
+{
+  "budget_id": "BUD-2024-002",
+  "client_metadata": {
+    "name": "LendFast",
+    "sector": "finance",
+    "country": "MX"
+  },
+  "project_summary": "Automated loan origination platform with credit scoring and e-signature",
+  "main_technology": "python_django",
+  "year": 2024,
+  "total_estimated_hours": 520,
+  "components": [
+    {
+      "component_id": "SCORE-001",
+      "name": "Credit scoring engine",
+      "description": "Rules-and-model based credit scoring service that ingests bureau data and bank statements, returning a risk band and recommended limit with full explainability logs.",
+      "tech_stack": [
+        "python_django",
+        "celery",
+        "postgresql"
+      ],
+      "estimated_hours": 200,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "ORIG-002",
+      "name": "Loan origination workflow",
+      "description": "Configurable application workflow with KYC checks, document upload, underwriting queue and automatic decisioning thresholds.",
+      "tech_stack": [
+        "python_django",
+        "postgresql"
+      ],
+      "estimated_hours": 180,
+      "complexity": "medium",
+      "dependencies": [
+        "SCORE-001"
+      ]
+    },
+    {
+      "component_id": "SIGN-003",
+      "name": "E-signature integration",
+      "description": "Integration with a qualified e-signature provider for legally binding loan contracts, including webhook handling and signed-document archival.",
+      "tech_stack": [
+        "python_django"
+      ],
+      "estimated_hours": 80,
+      "complexity": "low",
+      "dependencies": [
+        "ORIG-002"
+      ]
+    },
+    {
+      "component_id": "REPORT-004",
+      "name": "Regulatory reporting export",
+      "description": "Scheduled export of portfolio metrics and delinquency reports in regulator-mandated formats.",
+      "tech_stack": [
+        "python_django",
+        "pandas"
+      ],
+      "estimated_hours": 60,
+      "complexity": "low",
+      "dependencies": [
+        "ORIG-002"
+      ]
+    }
+  ]
+}

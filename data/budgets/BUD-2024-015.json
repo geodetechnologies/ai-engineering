@@ -1,0 +1,54 @@
+{
+  "budget_id": "BUD-2024-015",
+  "client_metadata": {
+    "name": "GridNova",
+    "sector": "industrial",
+    "country": "DE"
+  },
+  "project_summary": "Energy grid monitoring and demand-response platform",
+  "main_technology": "java_spring",
+  "year": 2024,
+  "total_estimated_hours": 540,
+  "components": [
+    {
+      "component_id": "METER-001",
+      "name": "Smart meter data pipeline",
+      "description": "Ingestion and validation of smart-meter interval data at scale, with gap filling and unit normalization.",
+      "tech_stack": [
+        "java_spring",
+        "kafka",
+        "cassandra"
+      ],
+      "estimated_hours": 200,
+      "complexity": "high",
+      "dependencies": []
+    },
+    {
+      "component_id": "DR-002",
+      "name": "Demand-response engine",
+      "description": "Demand-response event engine that dispatches load-shedding signals to participating sites and verifies delivered curtailment.",
+      "tech_stack": [
+        "java_spring",
+        "postgresql"
+      ],
+      "estimated_hours": 200,
+      "complexity": "high",
+      "dependencies": [
+        "METER-001"
+      ]
+    },
+    {
+      "component_id": "FORECAST-003",
+      "name": "Load forecasting service",
+      "description": "Short-term load forecasting per substation feeding the demand-response scheduler.",
+      "tech_stack": [
+        "java_spring"
+      ],
+      "estimated_hours": 140,
+      "complexity": "medium",
+      "dependencies": [
+        "METER-001"
+      ]
+    }
+  ]
+}

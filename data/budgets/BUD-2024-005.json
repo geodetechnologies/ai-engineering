@@ -1,0 +1,70 @@
+{
+  "budget_id": "BUD-2024-005",
+  "client_metadata": {
+    "name": "ShopSphere",
+    "sector": "ecommerce",
+    "country": "ES"
+  },
+  "project_summary": "Headless e-commerce storefront with personalized recommendations",
+  "main_technology": "node",
+  "year": 2024,
+  "total_estimated_hours": 460,
+  "components": [
+    {
+      "component_id": "CATALOG-001",
+      "name": "Product catalog API",
+      "description": "GraphQL catalog API with faceted search, inventory availability and multi-currency pricing backed by Elasticsearch.",
+      "tech_stack": [
+        "node",
+        "graphql",
+        "elasticsearch"
+      ],
+      "estimated_hours": 150,
+      "complexity": "medium",
+      "dependencies": []
+    },
+    {
+      "component_id": "CART-002",
+      "name": "Cart and checkout service",
+      "description": "Stateless cart service with promotion engine, tax calculation and a checkout orchestration that integrates the payment provider.",
+      "tech_stack": [
+        "node",
+        "redis",
+        "postgresql"
+      ],
+      "estimated_hours": 140,
+      "complexity": "high",
+      "dependencies": [
+        "CATALOG-001"
+      ]
+    },
+    {
+      "component_id": "RECO-003",
+      "name": "Personalized recommendations",
+      "description": "Collaborative-filtering recommendations served from a feature store and exposed as a low-latency API for product and cart pages.",
+      "tech_stack": [
+        "node",
+        "redis"
+      ],
+      "estimated_hours": 110,
+      "complexity": "medium",
+      "dependencies": [
+        "CATALOG-001"
+      ]
+    },
+    {
+      "component_id": "STORE-004",
+      "name": "Storefront PWA",
+      "description": "Progressive web app storefront consuming the headless APIs with server-side rendering for SEO.",
+      "tech_stack": [
+        "next_js",
+        "react"
+      ],
+      "estimated_hours": 60,
+      "complexity": "low",
+      "dependencies": [
+        "CART-002"
+      ]
+    }
+  ]
+}
