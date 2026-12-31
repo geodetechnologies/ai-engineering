@@ -406,6 +406,53 @@ El tuning de Postgres para builds de índices vive en `docker-compose.yml` (serv
 1. Repositorio actualizado: índice halfvec activo, flags de tuning en compose, queries de monitorización en el README.
 2. Documento corto con los números observados en **vuestro** barrido de `ef_search` (tabla del script) y la decisión razonada del valor adoptado: qué recall ganáis y qué latencia pagáis frente a las alternativas.
 
+## Sesión 10 — Búsqueda híbrida y reranking
+
+Dos técnicas de relevancia sobre el retriever vectorial (`app/generation/rag/retrieval/`):
+
+- **Búsqueda híbrida.** La migración `0003_session10_fts` añade a `chunks` la columna generada `content_tsv` (`to_tsvector('english', content) STORED`) con índice GIN `ix_chunks_content_tsv`. La rama léxica (`websearch_to_tsquery` + `ts_rank`) y la vectorial se ejecutan en paralelo y se fusionan con Reciprocal Rank Fusion (`RRF_K=60`).
+- **Recall-then-rerank.** Recuperación amplia (`RETRIEVAL_RECALL_TOP_K=50`) y reordenación con el cross-encoder multilingüe `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` hasta `RERANK_TOP_N=5`.
+
+Ambas se activan sin tocar código: `RETRIEVAL_SEARCH_MODE` (`vector`/`hybrid`) y `RERANKER_ENABLED` en `.env`, o `search_mode`/`rerank` por petición.
+
+**Configuración de text search: `english`.** La configuración de `to_tsvector` debe coincidir con el idioma del texto *indexado*, no con el de la consulta. Aunque los clientes hablan español, el contenido de los presupuestos del dataset (`data/budgets_sample.json`) está en inglés; `spanish` aplicaría stemming y stopwords españoles a texto inglés y degradaría la rama léxica. El coste conocido: las consultas en español (transcripciones) apenas casan léxicamente.
+
+### Golden set y medición
+
+`evals/golden_retrieval.json`: 5 consultas sobre el corpus base, relevancia binaria por `budget_id`, con el criterio de anotación escrito en `annotation_criterion` (*relevante si serviría como referencia directa de esfuerzo; compartir sector o vocabulario no basta*). Mezcla: dos directas (Q1 e-commerce, Q2 IoT industrial), una difícil de dominios colindantes (Q3 pagos vs. e-commerce), una de términos exactos (Q4 COBOL / PL/SQL / SOAP) y una transcripción larga en español (Q5, `examples/transcripts/02_ambiguous.txt` literal).
+
+```bash
+# Postgres + corpus ingerido + OPENAI_API_KEY en .env
+uv run python scripts/eval_retrieval_s10.py
+```
+
+Precision@5 media sobre las 5 consultas; latencia = mediana de las medianas por consulta (una ejecución en frío descartada + 3 medidas). La latencia excluye el embedding de la consulta, común a las cuatro configuraciones. Medido en CPU (Windows, portátil de desarrollo).
+
+| Configuración | Búsqueda | Reranking | Precision@5 | Latencia mediana (ms) |
+| --- | --- | --- | --- | --- |
+| A | Vectorial | No | 0.80 | 58.4 |
+| B | Híbrida | No | 0.80 | 53.5 |
+| C | Vectorial | Sí | 0.68 | 15 458.6 |
+| D | Híbrida | Sí | 0.68 | 15 325.0 |
+
+| Consulta | A | B | C | D |
+| --- | --- | --- | --- | --- |
+| Q1 directa (e-commerce) | 1.00 | 1.00 | 1.00 | 1.00 |
+| Q2 directa (IoT) | 0.80 | 0.80 | 1.00 | 1.00 |
+| Q3 difícil (pagos) | 1.00 | 1.00 | 1.00 | 1.00 |
+| Q4 términos exactos | 0.40 | 0.40 | 0.40 | 0.40 |
+| Q5 transcripción larga | 0.80 | 0.80 | 0.00 | 0.00 |
+
+Lectura de la tabla:
+
+- **Q4 tiene techo 0.40** en todas las configuraciones: la precisión se cuenta por chunk y el único presupuesto relevante (BUD-2024-016) tiene dos componentes.
+- **Q5 cae a 0.00 con reranking.** El cross-encoder admite 512 tokens para el par consulta + documento y la transcripción ocupa 771: el par se trunca, el chunk candidato apenas llega al modelo y el orden resultante es casi aleatorio.
+- **La híbrida empata con la vectorial** en las cinco consultas: donde la rama léxica podría aportar (Q4) la vectorial ya está en el techo, y en Q5 la consulta en español no casa con el índice `english`.
+
+### Conclusión
+
+Para producción elegiría la **configuración B (híbrida sin reranking)**. Iguala la mejor precisión medida (0.80) con la misma latencia que la vectorial (~55 ms), y la rama léxica es un seguro barato para las consultas con identificadores exactos (siglas, tecnologías, productos) que los embeddings diluyen, aunque este golden set no llegue a demostrarlo. El reranking **no justifica su coste** en este escenario: multiplica la latencia por unas 280 (≈15 s por consulta en CPU) y, aunque mejora una consulta directa (Q2, de 0.80 a 1.00), destroza la entrada real del producto, la transcripción larga, porque excede la ventana del cross-encoder; la precisión media baja de 0.80 a 0.68. Reconsideraría el reranking solo con dos cambios previos: reformular la transcripción en una consulta corta antes de recuperar (como hace el pipeline de la Sesión 9) y servir el cross-encoder en GPU o con un modelo más ligero. Con cinco consultas la medición no tiene potencia estadística —la diferencia 0.80 vs. 0.68 la explica casi entera Q5—, así que estas conclusiones deciden la configuración por defecto, no cierran la pregunta; el siguiente paso sería ampliar el golden set con más transcripciones reales.
+
 ---
 
 > Este proyecto forma parte del **Master en AI Engineering** y es la base sobre la que se construye en directo el resto de la Sesión 04 (output estructurado, guardrails, cache semántico) y de la Sesión 05 (compresión avanzada de memoria con anclas, tier dinámico, patrón Actor-Critic-Boss).

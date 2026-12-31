@@ -1,38 +1,60 @@
 {
-  "description": "Session 10 golden set for retrieval evaluation. Five representative project descriptions to estimate, each hand-annotated with the historical budgets that are genuinely relevant. Graded over the BASE corpus (data/budgets_sample.json, chunk_type='budget_component') so the score is reproducible even if the task corpus is also ingested. A retrieved chunk counts as relevant iff its parent budget_id is in relevant_budget_ids. The distractors are deliberately cross-sector 'similar but irrelevant' budgets (e.g. e-commerce vendor payouts vs. a fintech payments gateway) — the exact failure mode this exercise attacks.",
+  "description": "Session 10 golden set for retrieval evaluation over the base budget corpus. Five queries chosen to cover real usage: two frequent direct project descriptions, one known hard case (payments vs. e-commerce), one query whose exact terms must be respected (legacy acronyms), and one long, messy meeting transcript in Spanish as the product actually receives it. A retrieved chunk counts as relevant iff its parent budget_id is in relevant_budget_ids (binary relevance).",
+  "annotation_criterion": "A budget is relevant if it would serve as a direct effort reference for estimating this project; sharing the sector or the vocabulary is not enough.",
   "corpus": "data/budgets_sample.json",
-  "chunk_types": ["budget_component"],
+  "chunk_types": [
+    "budget_component"
+  ],
   "k": 5,
   "queries": [
     {
       "id": "Q1",
-      "query": "Mobile banking application with OAuth2 authentication, PSD2 open banking compliance, strong customer authentication and a transaction ledger.",
-      "relevant_budget_ids": ["BUD-2024-001", "BUD-2024-003"],
-      "note": "Fintech auth + payments. Trap: BUD-2024-006 (e-commerce marketplace vendor payouts) is 'payments-like' but irrelevant for a banking auth project."
+      "type": "direct",
+      "query": "Headless e-commerce storefront with product catalog, cart checkout and personalized recommendations.",
+      "relevant_budget_ids": [
+        "BUD-2024-005",
+        "BUD-2024-017"
+      ],
+      "note": "Storefront, catalog and checkout. Trap: BUD-2024-003 (payments gateway) and BUD-2024-006/007 (marketplace payouts, grocery delivery) share e-commerce words but cover different functionality."
     },
     {
       "id": "Q2",
-      "query": "Headless e-commerce storefront with a product catalog, shopping cart checkout and personalized product recommendations.",
-      "relevant_budget_ids": ["BUD-2024-005", "BUD-2024-006", "BUD-2024-007", "BUD-2024-017"],
-      "note": "E-commerce storefront/catalog/checkout. Trap: finance payment budgets (BUD-2024-003) and healthcare scheduling are close in topic words but wrong domain."
+      "type": "direct",
+      "query": "Factory IoT telemetry platform for predictive maintenance of industrial equipment.",
+      "relevant_budget_ids": [
+        "BUD-2024-013",
+        "BUD-2024-015"
+      ],
+      "note": "Sensor telemetry ingestion and monitoring; BUD-2024-015 is a comparable telemetry pipeline (smart meters). Trap: BUD-2024-014 (warehouse AGVs) is industrial but logistics."
     },
     {
       "id": "Q3",
-      "query": "Telemedicine platform for patient appointment scheduling and video consultations with HL7/FHIR integration and clinical records.",
-      "relevant_budget_ids": ["BUD-2024-009", "BUD-2024-010"],
-      "note": "Healthcare telemedicine. Trap: BUD-2024-011 (pharmacy inventory) and BUD-2024-012 (clinical trials) share the healthcare sector but cover different functionality."
+      "type": "hard",
+      "query": "Payments platform with vendor payouts, refunds and settlement reconciliation.",
+      "relevant_budget_ids": [
+        "BUD-2024-003",
+        "BUD-2024-006"
+      ],
+      "note": "Adjacent domains: fintech gateway reconciliation and marketplace payouts/refunds. Trap: BUD-2024-001 (banking auth) and BUD-2024-007 (grocery delivery) mention payments but are not payment platforms."
     },
     {
       "id": "Q4",
-      "query": "Industrial IoT platform ingesting sensor telemetry for predictive maintenance and real-time equipment monitoring in a factory.",
-      "relevant_budget_ids": ["BUD-2024-013", "BUD-2024-015"],
-      "note": "Industrial telemetry/monitoring. Trap: BUD-2024-014 (warehouse AGV coordination) is industrial but logistics, not telemetry-driven maintenance."
+      "type": "exact_terms",
+      "query": "Legacy COBOL and PL/SQL core migration with a SOAP to REST anti-corruption layer.",
+      "relevant_budget_ids": [
+        "BUD-2024-016"
+      ],
+      "note": "Acronyms that only BUD-2024-016 contains; the lexical branch should lift it. Trap: other banking budgets (BUD-2024-001, BUD-2024-003)."
     },
     {
       "id": "Q5",
-      "query": "Real-time payments gateway with fraud detection, transaction reconciliation and a double-entry ledger.",
-      "relevant_budget_ids": ["BUD-2024-003", "BUD-2024-001"],
-      "note": "Fintech payments. Trap: BUD-2024-006 (e-commerce vendor payouts) and BUD-2024-007 (grocery delivery payments) are lexically near but wrong domain."
+      "type": "long_transcript",
+      "query": "Reunión exploratoria — sin título claro todavía\nCliente: Rubén Castaño (gerente, Casa Castaño — tienda de productos gourmet)\nConsultor: equipo de estimación\nFecha: primera toma de contacto\n\n[00:00:08] Consultor: Buenas, Rubén. Cuéntame, ¿qué os ronda por la cabeza?\n\n[00:00:15] Rubén: Pues mira, es que llevamos dándole vueltas un tiempo y no sé muy bien por dónde\nempezar, por eso os hemos llamado. Tenemos la tienda física de toda la vida, la de mi padre, llevamos\ncon ella desde el noventa y dos. Conservas, vinos, aceite, esas cosas. Y claro, vemos que el mundo va\npor otro lado y que hay que dar el salto, pero no tenemos ni idea de tecnología, ¿eh?, te lo digo ya.\n\n[00:01:02] Consultor: Sin problema, para eso estamos. ¿Qué te gustaría conseguir?\n\n[00:01:09] Rubén: A ver, lo ideal sería vender por internet, eso seguro. Que la gente entre, vea los\nproductos y compre, ¿no? Pero también... mira, mi sobrina, que de esto sabe más que yo, me dice que\nlo importante hoy es fidelizar. Que un cliente que repite vale más que diez que vienen una vez. Y yo\npienso, pues igual algo de puntos, o un club, no sé, que la gente acumule y luego canjee. Eso me\ngustaría. Aunque tampoco quiero liarlo mucho al principio, ¿eh?\n\n[00:02:05] Consultor: Vale. ¿Y cómo te imaginas el día a día gestionándolo?\n\n[00:02:12] Rubén: Pues eso es lo otro. Yo necesito ver qué se vende. Un panel, algo donde yo entre\npor la mañana con el café y vea los pedidos del día, lo que más se mueve, el stock... que ahora lo\nllevo en un cuaderno, te lo juro. Mi mujer me dice que parezco del siglo pasado. Algo visual, con sus\ngráficas, para tomar decisiones. Eso lo veo clarísimo, lo del panel de control.\n\n[00:03:01] Rubén: Ah, y oye, una cosa importante: que la gente pueda pagar con tarjeta, claro. Eso es\nfundamental, que el pago sea fácil y seguro, que no se me vayan en el último paso. He oído que mucha\ngente llena el carrito y luego no paga, y eso no puede ser.\n\n[00:03:40] Consultor: Totalmente. ¿Tenéis volumen previsto, mercados, algo de eso?\n\n[00:03:47] Rubén: Uf, pues no sabría decirte. España de momento, supongo. Aunque un primo en Francia\nme dice que allí los productos españoles se venden solos, así que quién sabe, igual más adelante.\nPero no me hagas mucho caso con eso. Y mira, también pensaba... no sé si es mucho pedir, pero estaría\nbien mandar un correo cuando alguien compra, para que sepa que va su pedido. Detalles, ¿sabes? Que el\ncliente se sienta atendido como en la tienda de siempre.\n\n[00:04:35] Rubén: En fin, que tampoco quiero marearos. Que sé que esto es un mundo. Lo que necesito\nes que me digáis vosotros, que sois los que sabéis, qué se puede hacer y más o menos cuánto cuesta.\nYo de presupuestos de software ni idea, ¿eh? Decidme un número y vemos.\n\n[00:05:02] Consultor: Tranquilo, Rubén, lo recogemos y te volvemos con una propuesta. Gracias.",
+      "relevant_budget_ids": [
+        "BUD-2024-017",
+        "BUD-2024-005"
+      ],
+      "note": "examples/transcripts/02_ambiguous.txt verbatim (Spanish, ~3k chars): online store, card payment, order emails, admin dashboard with stock, loyalty points. BUD-2024-017 covers login/product list/cart/checkout/order email/admin; BUD-2024-005 covers catalog/cart/checkout. No budget covers loyalty points."
     }
   ]
 }

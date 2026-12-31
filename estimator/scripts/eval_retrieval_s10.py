@@ -9,8 +9,10 @@ Runs the golden set (``evals/golden_retrieval.json``) through the same
     C  Vector  / rerank
     D  Hybrid  / rerank
 
-and reports precision@5 (mean over the queries) and query latency (mean over
-measured runs) per configuration, plus a per-query precision breakdown.
+and reports precision@5 (mean over the queries) and query latency per
+configuration, plus a per-query precision breakdown. Latency is the median of
+the per-query medians: each query discards one cold run and takes the median of
+its measured runs, so a single slow outlier does not move the number.
 
 Method notes:
 * Queries are embedded ONCE upfront; embedding latency is an OpenAI round-trip
@@ -63,6 +65,11 @@ NO_FLOOR_THRESHOLD = 2.0
 MEASURED_RUNS = 3
 
 
+def summarize_latency_ms(samples_per_query: list[list[float]]) -> float:
+    """Median over queries of each query's median measured latency."""
+    return statistics.median(statistics.median(samples) for samples in samples_per_query)
+
+
 def precision_at_k(chunks, relevant_ids: set[str], k: int) -> float:
     """Fraction of the top-k results whose budget is genuinely relevant."""
     top = chunks[:k]
@@ -101,7 +108,7 @@ async def main() -> int:
     print("Warming up the cross-encoder (first load downloads weights)...")
     get_reranker().load()
 
-    # results[config_id] = {"precisions": [...], "latencies_ms": [...]}
+    # results[config_id] = {"precisions": [...], "latencies_ms": [[runs per query], ...]}
     results = {cfg[0]: {"precisions": [], "latencies_ms": [], "per_query": {}} for cfg in CONFIGS}
     empty_warning = False
 
@@ -125,7 +132,7 @@ async def main() -> int:
                 empty_warning = True
             precision = precision_at_k(last.chunks, relevant, k)
             results[cfg_id]["precisions"].append(precision)
-            results[cfg_id]["latencies_ms"].extend(samples)
+            results[cfg_id]["latencies_ms"].append(samples)
             results[cfg_id]["per_query"][q["id"]] = precision
 
     _print_report(results, queries, k)
@@ -140,13 +147,13 @@ async def main() -> int:
 
 def _print_report(results: dict, queries: list, k: int) -> None:
     print(f"\n## Retrieval evaluation — precision@{k} and latency\n")
-    print(f"| Config | Search | Reranking | Precision@{k} | Latency (ms) |")
+    print(f"| Config | Search | Reranking | Precision@{k} | Median latency (ms) |")
     print("| --- | --- | --- | --- | --- |")
     for cfg_id, search_label, rerank_label, _m, _rr in CONFIGS:
         bucket = results[cfg_id]
         mean_p = statistics.fmean(bucket["precisions"])
-        mean_l = statistics.fmean(bucket["latencies_ms"])
-        print(f"| {cfg_id} | {search_label} | {rerank_label} | {mean_p:.2f} | {mean_l:.1f} |")
+        median_l = summarize_latency_ms(bucket["latencies_ms"])
+        print(f"| {cfg_id} | {search_label} | {rerank_label} | {mean_p:.2f} | {median_l:.1f} |")
 
     print(f"\n### Per-query precision@{k}\n")
     header = "| Query | " + " | ".join(cfg[0] for cfg in CONFIGS) + " |"
